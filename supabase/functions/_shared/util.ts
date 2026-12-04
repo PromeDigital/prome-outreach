@@ -1,0 +1,46 @@
+import postgres from "npm:postgres@3.4.5";
+
+// Connects as the least-privilege role `outreach_app` (outreach schema only).
+// The project's service-role key is never used, so a bug here cannot touch the website's data.
+export const sql = postgres(Deno.env.get("OUTREACH_DB_URL")!, {
+  max: 2, prepare: false, idle_timeout: 20, connection: { search_path: "outreach,extensions" },
+});
+
+/** Constant-time bearer check against a named secret. */
+export function authorized(req: Request, secretName: string): boolean {
+  const expected = Deno.env.get(secretName);
+  const got = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!expected || got.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < got.length; i++) diff |= got.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
+export const json = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json" } });
+
+export async function audit(actor: string, action: string, detail: Record<string, unknown> = {}) {
+  await sql`insert into audit_log (actor, action, detail) values (${actor}, ${action}, ${sql.json(detail as postgres.JSONValue)})`;
+}
+
+export async function tripStop(reason: string) {
+  await sql`select trip_stop(${reason})`;
+}
+
+/** Footer appended at send time only. The mailing address lives ONLY in the CAN_SPAM_ADDRESS secret. */
+export function withFooter(body: string): string {
+  const address = (Deno.env.get("CAN_SPAM_ADDRESS") ?? "").trim();
+  if (!address) throw new Error("CAN_SPAM_ADDRESS secret is not set");
+  return `${body.trim()}
+
+Christina Matthews
+Prome Digital Solutions | promedigital.com
+${address}
+
+This is a commercial message from Prome Digital Solutions. Reply "unsubscribe" and I won't contact you again.`;
+}
+
+export const FREE_MAIL = new Set([
+  "gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "aol.com", "icloud.com", "live.com", "msn.com",
+  "comcast.net", "att.net", "sbcglobal.net", "verizon.net", "me.com", "protonmail.com", "ymail.com",
+]);

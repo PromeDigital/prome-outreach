@@ -1,8 +1,12 @@
 -- Prome outreach: core schema
--- All tables have RLS enabled with NO policies: only the service role (Edge Functions) can touch data.
--- The browser never talks to Postgres directly.
+-- Lives in its own `outreach` schema inside an existing Supabase project, isolated from the site's data.
+-- Only the dedicated role `outreach_app` (used by the Edge Functions) can read or write it.
+-- anon/authenticated (the site's public API roles) get no access. The browser never talks to Postgres.
 
-create extension if not exists pgcrypto;
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
+create schema if not exists outreach;
+set search_path = outreach, extensions;
 
 -- ---------------------------------------------------------------------------
 -- Settings (single row). Sending starts DISABLED and in DRY RUN.
@@ -124,7 +128,7 @@ create index messages_status_idx on messages (status);
 
 create or replace function message_hash(p_subject text, p_body text)
 returns text language sql immutable as $$
-  select encode(digest(coalesce(p_subject,'') || E'\n\x1e\n' || coalesce(p_body,''), 'sha256'), 'hex')
+  select encode(extensions.digest(coalesce(p_subject,'') || E'\n\x1e\n' || coalesce(p_body,''), 'sha256'), 'hex')
 $$;
 
 -- Any edit to approved text returns it to draft. Approval itself must go through approve_message().
@@ -241,5 +245,15 @@ alter table sync_state            enable row level security;
 alter table usage_checkins        enable row level security;
 alter table audit_log             enable row level security;
 
-revoke all on all tables    in schema public from anon, authenticated;
-revoke all on all functions in schema public from anon, authenticated, public;
+-- Dedicated least-privilege role. Its password is set by hand at setup (never in git).
+do $$ begin
+  if not exists (select 1 from pg_roles where rolname = 'outreach_app') then
+    create role outreach_app login noinherit;
+  end if;
+end $$;
+revoke all on schema outreach from public;
+grant usage on schema outreach to outreach_app;
+grant usage on schema extensions to outreach_app;
+grant select, insert, update, delete on all tables in schema outreach to outreach_app;
+grant usage on all sequences in schema outreach to outreach_app;
+alter role outreach_app set search_path = outreach, extensions;

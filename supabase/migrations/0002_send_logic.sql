@@ -1,3 +1,5 @@
+set search_path = outreach, extensions;
+
 -- Send windows, caps and the atomic claim used by the send-due function.
 
 create table if not exists us_holidays (day date primary key, name text not null);
@@ -9,7 +11,7 @@ insert into us_holidays values
   ('2027-11-25','Thanksgiving'), ('2027-12-24','Christmas (observed)'), ('2027-12-31','New Year''s Day (observed)')
 on conflict do nothing;
 alter table us_holidays enable row level security;
-revoke all on us_holidays from anon, authenticated;
+grant select on us_holidays to outreach_app;
 
 -- Is the prospect's local time inside its industry window right now?
 create or replace function in_send_window(p_industry text, p_tz text, p_at timestamptz default now())
@@ -150,4 +152,20 @@ begin
   return n;
 end $$;
 
-revoke all on all functions in schema public from anon, authenticated, public;
+-- Pin search_path on every outreach function; only outreach_app may execute them.
+do $$ declare f record; begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'outreach' loop
+    execute format('alter function %s set search_path = outreach, extensions', f.sig);
+    execute format('revoke all on function %s from public', f.sig);
+    execute format('grant execute on function %s to outreach_app', f.sig);
+  end loop;
+end $$;
+
+-- RLS stays ON for every outreach table; only outreach_app gets a policy (site roles get none).
+do $$ declare t record; begin
+  for t in select tablename from pg_tables where schemaname = 'outreach' loop
+    execute format('drop policy if exists outreach_app_all on outreach.%I', t.tablename);
+    execute format('create policy outreach_app_all on outreach.%I to outreach_app using (true) with check (true)', t.tablename);
+  end loop;
+end $$;
