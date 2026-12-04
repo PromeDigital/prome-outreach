@@ -70,9 +70,11 @@ Test-ServicePrincipalAuthorization -Identity $appId -Resource christina@promedig
 | INGEST_TOKEN | `openssl rand -hex 32` |
 | DASHBOARD_TOKEN | `openssl rand -hex 32` |
 | CAN_SPAM_ADDRESS | your mailing address, on one line. **Only here.** |
-| DASHBOARD_URL | https://approve.promedigital.com |
+| OWNER_EMAIL | the email you sign in to PromeOS with (only this account can use Outreach) |
+| ALLOWED_ORIGINS | https://promedig.promedigital.com |
+| DASHBOARD_URL | https://promedig.promedigital.com/outreach |
 
-Keep `CRON_SECRET`, `INGEST_TOKEN`, and `DASHBOARD_TOKEN` in your password manager. They're needed again in steps 5–7.
+`DASHBOARD_TOKEN` is only for the optional standalone site in step 6B. Keep `CRON_SECRET` and `INGEST_TOKEN` in your password manager. They're needed again in steps 5–7.
 
 ## 5/9: Deploy functions + schedules (10 min, terminal in the repo)
 
@@ -93,7 +95,11 @@ select vault.create_secret('https://chdgrgnkiselfzffrkcx.supabase.co/functions/v
 
 Then run `supabase/migrations/0004_cron.sql`.
 
-## 6/9: Approval dashboard on your iPhone (15 min, Cloudflare)
+## 6/9: Approval screen on your iPhone
+
+**6A: PromeOS (default, 2 min).** After the PromeOS pull request is merged, open promedig.promedigital.com/outreach on your iPhone → Share → **Add to Home Screen**. Nothing else to set up.
+
+**6B: standalone site (only if you don't use PromeOS for this; 15 min, Cloudflare)**
 
 1. Terminal: `cd dashboard && npx wrangler pages deploy public --project-name prome-outreach`
 2. Pages → prome-outreach → Custom domains → add `approve.promedigital.com`.

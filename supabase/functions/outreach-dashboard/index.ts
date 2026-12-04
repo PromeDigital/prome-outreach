@@ -1,7 +1,8 @@
-// API for the approval dashboard. Called ONLY by the Cloudflare Pages Functions proxy, which sits behind
-// Cloudflare Access (PIN login for christina@promedigital.com) and forwards:
-//   Authorization: Bearer DASHBOARD_TOKEN   and   X-Auth-Age: seconds since the Access login.
-// Risky actions (turning sending ON, leaving dry run, raising a limit) require a login under 10 minutes old.
+// API for the approval UI. Two callers are accepted:
+//  1. PromeOS (promedig.promedigital.com): the signed-in user's Supabase session token. Only OWNER_EMAIL passes.
+//     Freshness = time since the last real sign-in (JWT `amr` timestamp, which survives token refreshes).
+//  2. The standalone Cloudflare dashboard proxy: Bearer DASHBOARD_TOKEN + X-Auth-Age (optional fallback).
+// Risky actions (turning sending ON, leaving dry run, raising a limit) need a sign-in under 10 minutes old.
 import { audit, authorized, json, sql } from "../_shared/util.ts";
 
 const FRESH_SECONDS = 600;
@@ -9,22 +10,53 @@ const STAGES = ["replied", "positive", "meeting", "proposal", "won", "lost"];
 const REASONS = ["wrong_fit", "weak_evidence", "factual_error", "bad_email", "duplicate", "other"];
 const TAGS = ["positive", "not_now", "opt_out", "auto_reply"];
 const LIMIT_FIELDS = ["daily_new_limit", "daily_followup_limit", "research_target"] as const;
+const OWNER = (Deno.env.get("OWNER_EMAIL") ?? "").toLowerCase();
+const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://promedig.promedigital.com").split(",").map((s) => s.trim());
+
+function cors(req: Request): Record<string, string> {
+  const o = req.headers.get("origin") ?? "";
+  return ORIGINS.includes(o)
+    ? { "Access-Control-Allow-Origin": o, "Vary": "Origin", "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+        "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "600" }
+    : {};
+}
+
+/** Returns seconds since the owner's last real sign-in, or null if the caller isn't the owner. */
+async function ownerAuthAge(req: Request): Promise<number | null> {
+  if (authorized(req, "DASHBOARD_TOKEN")) return Number(req.headers.get("x-auth-age") ?? "999999");
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!OWNER || token.split(".").length !== 3) return null;
+  // Supabase Auth validates the token (signature, expiry, revocation) and returns the user.
+  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/auth/v1/user`, {
+    headers: { Authorization: `Bearer ${token}`, apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "" },
+  });
+  if (!r.ok) return null;
+  const user = await r.json();
+  if ((user.email ?? "").toLowerCase() !== OWNER || !user.email_confirmed_at) return null;
+  const b64 = token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+  const claims = JSON.parse(atob(b64.padEnd(Math.ceil(b64.length / 4) * 4, "=")));
+  const signedInAt = Math.max(0, ...((claims.amr ?? []) as { timestamp?: number }[]).map((a) => a.timestamp ?? 0));
+  return signedInAt ? Math.floor(Date.now() / 1000) - signedInAt : 999999;
+}
 
 Deno.serve(async (req) => {
-  if (!authorized(req, "DASHBOARD_TOKEN")) return json({ error: "unauthorized" }, 401);
-  const authAge = Number(req.headers.get("x-auth-age") ?? "999999");
-  const fresh = authAge <= FRESH_SECONDS;
+  const h = cors(req);
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: h });
+  const withCors = (res: Response) => { for (const [k, v] of Object.entries(h)) res.headers.set(k, v); return res; };
+  const age = await ownerAuthAge(req);
+  if (age === null) return withCors(json({ error: "unauthorized" }, 401));
+  const fresh = age <= FRESH_SECONDS;
   const url = new URL(req.url);
   const op = url.searchParams.get("op") ?? "";
 
   try {
-    if (req.method === "GET") return json(await read(op, url));
+    if (req.method === "GET") return withCors(json(await read(op, url)));
     // deno-lint-ignore no-explicit-any
     const b: any = await req.json();
-    return json(await write(op, b, fresh));
+    return withCors(json(await write(op, b, fresh)));
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
-    return json({ error: msg }, msg.startsWith("fresh") ? 403 : 400);
+    return withCors(json({ error: msg }, msg.startsWith("fresh") ? 403 : 400));
   }
 });
 
