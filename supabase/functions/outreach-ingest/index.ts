@@ -97,7 +97,8 @@ async function validate(p: any): Promise<string[]> {
   try { new Intl.DateTimeFormat("en-US", { timeZone: p.timezone }); } catch { e.push("timezone must be IANA, e.g. America/Chicago"); }
   if (!(Number.isInteger(p.score) && p.score >= 7 && p.score <= 10)) e.push("score must be an integer 7-10 (only qualified prospects)");
   if (!/^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(p.email)) e.push("invalid email");
-  if (!/^https:\/\//.test(p.email_source_url)) e.push("email_source_url must be https");
+  // http is allowed: outdated http-only sites are the target market. verify() still fetches the page and requires the email on it.
+  if (!/^https?:\/\//.test(p.email_source_url)) e.push("email_source_url must be an http(s) URL");
   if (!Array.isArray(p.audit_findings) || p.audit_findings.length === 0) e.push("audit_findings required");
   else for (const [i, f] of p.audit_findings.entries()) {
     if (!f?.finding) e.push(`finding ${i}: text required`);
