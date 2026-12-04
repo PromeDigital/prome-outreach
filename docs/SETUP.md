@@ -2,7 +2,7 @@
 
 About 75 minutes total, in this order. Nothing sends to a prospect until step 9. Secrets go only into the places named here: never into git, chat, or the website.
 
-**Before step 1:** confirm which Supabase project to use (recommended: "Prome Digital Site"; everything lives in its own `outreach` schema and can't touch the site's tables).
+Supabase project: **promeos-stack** (`chdgrgnkiselfzffrkcx`). Everything lives in its own `outreach` schema and can't touch PromeOS tables.
 
 ---
 
@@ -50,7 +50,8 @@ Test-ServicePrincipalAuthorization -Identity $appId -Resource christina@promedig
 
 ## 4/9: Supabase database + secrets (15 min)
 
-1. SQL editor: run `supabase/migrations/0001` → `0002` → `0003`, in order. Skip `0004` for now.
+1. Supabase dashboard → promeos-stack → SQL editor: paste and run `supabase/migrations/0001` → `0002` → `0003`, in order. Skip `0004` for now.
+   **Do not** use `supabase db push` from this repo: it would write to the shared migration history and break PromeOS's auto-deploy (`db push` in its GitHub Action).
 2. SQL editor: set the app role's password. Generate it with `openssl rand -hex 24`.
    ```sql
    alter role outreach_app password '<generated>';
@@ -64,7 +65,7 @@ Test-ServicePrincipalAuthorization -Identity $appId -Resource christina@promedig
 | MS_CERT_PRIVATE_KEY | full contents of key.pem |
 | MS_CERT_THUMBPRINT_B64URL | output of the step 1 thumbprint command |
 | MS_MAILBOX | christina@promedigital.com |
-| OUTREACH_DB_URL | `postgresql://outreach_app.<project-ref>:<password>@<pooler-host>:6543/postgres` (Connect → Transaction pooler) |
+| OUTREACH_DB_URL | `postgresql://outreach_app.chdgrgnkiselfzffrkcx:<password>@<pooler-host>:6543/postgres` (Connect → Transaction pooler) |
 | CRON_SECRET | `openssl rand -hex 32` |
 | INGEST_TOKEN | `openssl rand -hex 32` |
 | DASHBOARD_TOKEN | `openssl rand -hex 32` |
@@ -77,7 +78,7 @@ Keep `CRON_SECRET`, `INGEST_TOKEN`, and `DASHBOARD_TOKEN` in your password manag
 
 ```bash
 npx supabase login
-npx supabase link --project-ref <project-ref>
+npx supabase link --project-ref chdgrgnkiselfzffrkcx
 for f in outreach-send-due outreach-poll-inbox outreach-ingest outreach-dashboard outreach-daily; do
   npx supabase functions deploy $f --no-verify-jwt   # each function checks its own token
 done
@@ -87,7 +88,7 @@ Then, in the SQL editor:
 
 ```sql
 select vault.create_secret('<CRON_SECRET>', 'outreach_cron_secret');
-select vault.create_secret('https://<project-ref>.supabase.co/functions/v1', 'outreach_functions_url');
+select vault.create_secret('https://chdgrgnkiselfzffrkcx.supabase.co/functions/v1', 'outreach_functions_url');
 ```
 
 Then run `supabase/migrations/0004_cron.sql`.
@@ -105,7 +106,7 @@ Then run `supabase/migrations/0004_cron.sql`.
    - `ACCESS_TEAM_DOMAIN` = `https://<team>.cloudflareaccess.com`
    - `ACCESS_AUD`
    - `ALLOWED_EMAIL` = christina@promedigital.com
-   - `SUPABASE_FN_URL` = `https://<ref>.supabase.co/functions/v1/outreach-dashboard`
+   - `SUPABASE_FN_URL` = `https://chdgrgnkiselfzffrkcx.supabase.co/functions/v1/outreach-dashboard`
    - `DASHBOARD_TOKEN`, marked as Secret
    
    Then redeploy.
@@ -115,8 +116,8 @@ Then run `supabase/migrations/0004_cron.sql`.
 
 1. Environments → New → `prome-research`:
    - Network: **Full**, so it can fetch business websites.
-   - Env var: `OUTREACH_INGEST_URL=https://<ref>.supabase.co/functions/v1/outreach-ingest`
-   - Network secret for host `<ref>.supabase.co`: header `Authorization: Bearer <INGEST_TOKEN>`.
+   - Env var: `OUTREACH_INGEST_URL=https://chdgrgnkiselfzffrkcx.supabase.co/functions/v1/outreach-ingest`
+   - Network secret for host `chdgrgnkiselfzffrkcx.supabase.co`: header `Authorization: Bearer <INGEST_TOKEN>`.
    - No connectors.
 2. Scheduled tasks → New:
    - repo `PromeDigital/prome-outreach`, environment `prome-research`, model Sonnet
