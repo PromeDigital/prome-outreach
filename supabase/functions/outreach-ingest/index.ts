@@ -55,6 +55,11 @@ Deno.serve(async (req) => {
                                  or (kind = 'domain' and lower(value) = ${p.domain.toLowerCase()})`;
     if (dupe) return json({ ok: false, errors: ["duplicate or suppressed"] }, 409);
 
+    // Bounces are the biggest reputation risk: refuse addresses whose domain cannot receive mail.
+    if (!(await hasMx(p.email.split("@")[1]))) {
+      return json({ ok: false, errors: [`email domain of ${p.email} has no mail server (MX record)`] }, 422);
+    }
+
     const verification = await verify(p);
     if (!verification.email_on_page) {
       return json({ ok: false, errors: [`email ${p.email} not found on ${p.email_source_url}`] }, 422);
@@ -80,6 +85,19 @@ Deno.serve(async (req) => {
 
   return json({ error: "unknown op" }, 400);
 });
+
+/** MX lookup. false only on a definite answer: domain does not exist, or has no / a null MX.
+ *  Any other lookup failure lets the prospect through (fail open) so a DNS hiccup never blocks research. */
+async function hasMx(domain: string): Promise<boolean> {
+  try {
+    const mx = await Deno.resolveDns(domain, "MX");
+    return mx.some((r) => r.exchange && r.exchange !== ".");
+  } catch (e) {
+    const name = (e as Error)?.name ?? "";
+    if (name === "NotFound") return false; // NXDOMAIN or no MX records
+    return true;
+  }
+}
 
 const int = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
 

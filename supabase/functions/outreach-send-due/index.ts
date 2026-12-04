@@ -4,7 +4,8 @@
 import { findSent, GraphError, replyTo, sendMail } from "../_shared/graph.ts";
 import { audit, authorized, json, sql, tripStop, withFooter } from "../_shared/util.ts";
 
-const MAX_PER_RUN = 3;
+// One send per 15-min run: spaces emails out instead of back-to-back bursts (deliverability).
+const MAX_PER_RUN = 1;
 const stripRe = (s: string) => s.replace(/^(re:\s*)+/i, "");
 
 Deno.serve(async (req) => {
