@@ -107,6 +107,9 @@ async function read(op: string, url: URL) {
                         where m.status in ('approved','sending')
                            or (m.status = 'draft' and m.step > 0 and p.stage = 'contacted')
                         order by m.step, m.approved_at`;
+    case "research":
+      return await sql`select id, started_at, finished_at, status, candidates_screened, qualified, searches, pages_fetched,
+                              model, notes from research_runs order by started_at desc limit 30`;
     case "sent":
       return await sql`select m.id, m.step, m.subject, m.body, m.sent_at, p.id as prospect_id, p.business_name,
                               p.contact_name, p.email, p.city, p.state, p.industry, p.stage
