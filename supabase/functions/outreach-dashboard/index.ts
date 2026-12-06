@@ -99,10 +99,19 @@ async function read(op: string, url: URL) {
       return { cards: rows, backlog, shown: rows.length };
     }
     case "scheduled":
-      return await sql`select m.id, m.step, m.subject, m.status, m.not_before, m.approved_at, p.id as prospect_id,
-                              p.business_name, p.industry, p.timezone, next_send_slot(p.industry, p.timezone) as next_slot
+      // Approved/sending emails, plus draft follow-ups of already-contacted prospects (they still need approval).
+      return await sql`select m.id, m.step, m.subject, m.body, m.status, m.not_before, m.approved_at, p.id as prospect_id,
+                              p.business_name, p.contact_name, p.email, p.city, p.state, p.industry, p.timezone,
+                              next_send_slot(p.industry, p.timezone) as next_slot
                          from messages m join prospects p on p.id = m.prospect_id
-                        where m.status in ('approved','sending') order by m.step, m.approved_at`;
+                        where m.status in ('approved','sending')
+                           or (m.status = 'draft' and m.step > 0 and p.stage = 'contacted')
+                        order by m.step, m.approved_at`;
+    case "sent":
+      return await sql`select m.id, m.step, m.subject, m.body, m.sent_at, p.id as prospect_id, p.business_name,
+                              p.contact_name, p.email, p.city, p.state, p.industry, p.stage
+                         from messages m join prospects p on p.id = m.prospect_id
+                        where m.status = 'sent' order by m.sent_at desc limit 100`;
     case "replies":
       return await sql`select e.id, e.kind, e.from_address, e.subject, e.received_at, e.tag, e.graph_message_id,
                               p.id as prospect_id, p.business_name, p.stage, p.proposal_value, p.won_setup, p.won_mrr
