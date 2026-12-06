@@ -34,7 +34,9 @@ export function withFooter(body: string): string {
   return `${body.trim()}
 
 Christina Matthews
-Prome Digital Solutions | promedigital.com
+Founder, Prome Digital Solutions
+Your Operations, Digitally Engineered
+christina@promedigital.com | (301) 418-5850 | promedigital.com
 ${address}
 
 This is a commercial message from Prome Digital Solutions. Reply "unsubscribe" and I won't contact you again.`;
