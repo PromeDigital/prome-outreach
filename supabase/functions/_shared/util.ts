@@ -27,16 +27,25 @@ export async function tripStop(reason: string) {
   await sql`select trip_stop(${reason})`;
 }
 
+// Sign-off lines a draft may end with. The footer adds "Best," and the full name, so these are
+// stripped to avoid "Christina" appearing twice.
+const SIGNOFF = /^(best|best regards|kind regards|regards|thanks|thank you|cheers|sincerely|warmly|christina|christina matthews)[,.!]?$/i;
+
 /** Footer appended at send time only. The mailing address lives ONLY in the CAN_SPAM_ADDRESS secret. */
 export function withFooter(body: string): string {
   const address = (Deno.env.get("CAN_SPAM_ADDRESS") ?? "").trim();
   if (!address) throw new Error("CAN_SPAM_ADDRESS secret is not set");
-  return `${body.trim()}
+  const lines = body.trim().split("\n");
+  while (lines.length && (SIGNOFF.test(lines[lines.length - 1].trim()) || !lines[lines.length - 1].trim())) lines.pop();
+  // Full https:// URL so it is a clickable link in every mail app (the email is plain text).
+  return `${lines.join("\n")}
 
+Best,
 Christina Matthews
 Founder, Prome Digital Solutions
 Your Operations, Digitally Engineered
-christina@promedigital.com | (301) 418-5850 | promedigital.com
+christina@promedigital.com | (301) 418-5850
+https://promedigital.com
 ${address}
 
 This is a commercial message from Prome Digital Solutions. Reply "unsubscribe" and I won't contact you again.`;

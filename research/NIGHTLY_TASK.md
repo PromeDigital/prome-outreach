@@ -56,11 +56,12 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
 7. **Draft** step 0, and follow-ups at steps 1 and 2:
     - Plain text, 90 to 130 words, written as Christina in first person.
     - Name the one specific problem, with what you saw and where, plus why it costs them (missed calls, lost applicants, staff time).
-    - Offer one concrete next step, such as a 15-minute call or a short written fix list.
+    - Don't introduce yourself by name ("I'm Christina..."). The signature already carries the name. Open with what you noticed.
+    - End with a clear call to action: one direct question that tells them exactly how to answer, e.g. "Would a 15-minute call this week work? Just reply with a day and time" or "Want the free one-page list? Just reply \"yes\"." Every follow-up ends with one too.
     - Positioning: professional engineering, reliability, testing, security and ongoing support. Not "AI-built".
     - Subject: specific and honest, at most 60 characters, never "Re:" or "Fwd:".
     - Follow-up 1 (about 60 words) adds one new helpful detail. Follow-up 2 (about 40 words) is a polite close-the-loop.
-    - **Do not add a signature, address or unsubscribe line.** The system adds them at send time.
+    - **Do not add a sign-off, name, signature, address or unsubscribe line** (no "Best, Christina"). The system adds "Best," plus the full signature, website link and unsubscribe line at send time.
     - At most one link.
 8. **Submit** each prospect:
    ```
