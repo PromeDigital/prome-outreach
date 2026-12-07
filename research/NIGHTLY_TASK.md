@@ -31,12 +31,14 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
     - dental practices
     - small contractors (newer Wix or Squarespace sites)
     - service businesses that use paper, fax or PDF forms
+    - **Prome OS Build prospects:** small firms that run several projects at once and track them by hand: entitlement and permit consultants, land developers, small builders and general contractors, civil engineering and land-planning firms. Query pattern `"<entitlement consultant | land developer | permit expediting | general contractor> <city> <state>"`. Aim for at least one of these per night.
 
     Most small HVAC and plumbing sites are fine, so spend little time there. Rotate states and cities across nights.
 4. **Audit** each candidate's site. Fetch the raw HTML with `curl -sL` and check:
     - Calls to action: a `tel:` href that differs from the displayed number, a placeholder number (123-456-7890), or contact forms with no working action.
     - HTTP-only (no HTTPS), or no `<meta name="viewport">` (not mobile-friendly).
     - Software track: rental, job or service applications by fax, PDF, emailed attachments or Gmail. Separate fee payments. Staff job posts for data entry or admin coordination. Spreadsheet downloads.
+    - Prome OS Build signals (software track): a published project list or portfolio of 5+ active projects; job posts for a project coordinator, permit coordinator or "project tracking"; project updates or status requests handled by "email us" or phone; downloadable PDF or spreadsheet trackers, schedules or submittal logs; client pages telling owners to call for a status update; mentions of entitlement, rezoning, site plans, plats or hearings. Quote the exact text.
     - Evidence quote: copy the exact text, or the HTML attribute, that shows the problem.
 5. **Score 0 to 10:**
     - Problem severity and commercial impact: 0 to 4.
@@ -50,7 +52,7 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
     - City and state, and the IANA timezone from the address.
     - Industry: construction, property_management, dental_medical or other.
     - Track: website or software.
-    - Recommended service: website care plan from $149/mo, website rebuild, or custom internal tool/automation.
+    - Recommended service: website care plan from $149/mo, website rebuild, custom internal tool/automation, or **Prome OS Build** (use this exact name) for firms that run multiple projects and track them by hand.
     - Estimated setup $ and monthly $.
     - Effort estimate.
 7. **Draft** step 0, and follow-ups at steps 1 and 2:
@@ -64,6 +66,24 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
     - Follow-up 1 (about 60 words) adds one new helpful detail. Follow-up 2 (about 40 words) is a polite close-the-loop.
     - **Do not add a signature, address or unsubscribe line.** The system adds them at send time.
     - At most one link.
+
+    **Prome OS Build emails** (recommended_service is "Prome OS Build"). These go to people who run several projects at once and need one place to track them. Everything above still applies, plus:
+    - Up to 150 words for step 0.
+    - Open with the one thing you saw (the project list, the coordinator job post, the "call us for a status update" page), then say in one sentence what Prome OS Build is: one system where every project lives, from first application to final permit, built around how their firm works and not priced per seat or on project volume.
+    - Name **two or three** of these features, picking the ones that match what you saw. Use these names and descriptions only; never invent a feature:
+        - **Project core:** every project in one record, with applications tracked through each review cycle, plus schedule, progress, daily reports, RFIs and submittals.
+        - **Tasks:** a board across all projects showing who owes what and by when, including comment tasks pulled from city review letters.
+        - **Client tracker:** a private link owners use to see where their approvals stand, without another status call.
+        - **Mail:** their existing Google Workspace inbox inside the system, with any thread linked to its project in one click.
+        - **Contract builder:** describe the job in plain language and get a contract drafted on their own fee agreement template, ready to send for signature.
+        - **Invoices and deposits:** bill by phase and see what is outstanding on every project.
+        - **Contacts:** one shared directory of architects, engineers, city reviewers and subs, linked to their projects.
+        - **Meetings and notes:** agendas and minutes whose action items become tasks.
+        - **Roles and permissions:** staff, consultants and owners each see only what they should.
+    - The one link is always `https://promedigital.com/prome-os-build`, in step 0. Before writing, run `curl -sL https://promedigital.com/prome-os-build | grep -c 'id="video"'`. If it prints 1 or more, say the page has a one-minute video of it in use (for example `There's a one-minute video of it here: https://promedigital.com/prome-os-build#video`). If it prints 0, link the page without mentioning a video.
+    - Next step: a 30-minute walkthrough using one of their own projects.
+    - Follow-up 1 names one feature you didn't mention in step 0. Follow-up 2 is the usual polite close-the-loop, no link.
+    - Price: say it is a fixed price scoped to their firm. Never quote a number.
 8. **Submit** each prospect:
    ```
    curl -s -X POST "$OUTREACH_INGEST_URL" -H 'content-type: application/json' -d @prospect.json
