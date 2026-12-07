@@ -62,8 +62,10 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
     - Estimated setup $ and monthly $.
     - Effort estimate.
 7. **Draft** step 0, and follow-ups at steps 1 and 2:
-    - Plain text, 90 to 130 words, written as Christina in first person.
-    - Greeting: start every email (all three steps) with `Hi <first name>,` on its own line, using the contact's first name only. If no contact name is published, use `Hi there,`. Never "Hello", "Dear" or "Hey".
+    - Plain text, 100 to 140 words (the introduction included), written as Christina in first person.
+    - Greeting: start every email (all three steps) with `Hi <first name>,` on its own line, using a real person's first name only. Find the owner, principal or the person the email address belongs to on the business's own site (about, team, contact or footer). Never write `Hi there,`, `Hi team,` or the business name in the greeting. If no person's name is published on the site, skip the prospect. Never "Hello", "Dear" or "Hey".
+    - Introduction (step 0 only): right after the greeting, write `I hope this email finds you well. I'm Christina, a software developer with Prome Digital.` Then go straight into what you saw. Follow-ups do not repeat the introduction.
+    - Never mention pricing in any email: no dollar amounts, per-user or monthly rates, setup fees, quotes or "affordable". Pricing comes up only on a call.
     - Name the one specific problem, with what you saw and where, plus why it costs them (missed calls, lost applicants, staff time).
     - Offer one concrete next step, such as a 15-minute call or a short written fix list.
     - Close softly, the way a person writes, not a sales sequence. End with a "Let me know if…" line, for example `Let me know if it would help if I sent over what I found.` or `Let me know if this is worth a quick chat.` Never ask them to reply with a set word ("Just reply \"yes\"", "reply \"outline\""), never say "free" or "at no charge", and never "Want it?".
@@ -86,7 +88,7 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
         - **Email:** connects to their existing Google Workspace inbox, with threads linked to the project.
         - **Import:** active projects, contacts, open tasks and contract templates are brought over during setup, so the team starts on real work on day one.
     - The one link is always `https://promedigital.com/prome-os-build`, in step 0. Say the page opens with a short demo video of it in use.
-    - Pricing, only as the page states it: $99 per user a month plus a one-time setup, no user limit, never priced on construction volume. Offer the 7-day trial, no card needed. Do not call it "free" (rule above), and never quote a setup price.
+    - No pricing (rule above), even though the page shows it. You may mention the 7-day trial, no card needed, but do not call it "free".
     - Next step: a 30-minute walkthrough using one of their own projects, or starting the 7-day trial from the page.
     - Follow-up 1 names one feature you didn't mention in step 0. Follow-up 2 is the usual polite close-the-loop, no link.
     - Prefer South Florida firms for Build (the page is written for them), then the rest of Florida.
