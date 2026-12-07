@@ -31,7 +31,7 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
     - dental practices
     - small contractors (newer Wix or Squarespace sites)
     - service businesses that use paper, fax or PDF forms
-    - **Prome OS Build prospects:** small firms that run several projects at once and track them by hand: entitlement and permit consultants, land developers, small builders and general contractors, civil engineering and land-planning firms. Query pattern `"<entitlement consultant | land developer | permit expediting | general contractor> <city> <state>"`. Aim for at least one of these per night.
+    - **Prome OS Build prospects:** small firms that run several projects at once and track them by hand: entitlement and permit consultants, land developers, small builders and general contractors, civil engineering and land-planning firms. Query pattern `"<entitlement consultant | land developer | permit expediting | general contractor> <city> <state>"`. Aim for at least one of these per night, South Florida first.
 
     Most small HVAC and plumbing sites are fine, so spend little time there. Rotate states and cities across nights.
 4. **Audit** each candidate's site. Fetch the raw HTML with `curl -sL` and check:
@@ -69,21 +69,22 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
 
     **Prome OS Build emails** (recommended_service is "Prome OS Build"). These go to people who run several projects at once and need one place to track them. Everything above still applies, plus:
     - Up to 150 words for step 0.
-    - Open with the one thing you saw (the project list, the coordinator job post, the "call us for a status update" page), then say in one sentence what Prome OS Build is: one system where every project lives, from first application to final permit, built around how their firm works and not priced per seat or on project volume.
-    - Name **two or three** of these features, picking the ones that match what you saw. Use these names and descriptions only; never invent a feature:
-        - **Project core:** every project in one record, with applications tracked through each review cycle, plus schedule, progress, daily reports, RFIs and submittals.
-        - **Tasks:** a board across all projects showing who owes what and by when, including comment tasks pulled from city review letters.
-        - **Client tracker:** a private link owners use to see where their approvals stand, without another status call.
-        - **Mail:** their existing Google Workspace inbox inside the system, with any thread linked to its project in one click.
-        - **Contract builder:** describe the job in plain language and get a contract drafted on their own fee agreement template, ready to send for signature.
-        - **Invoices and deposits:** bill by phase and see what is outstanding on every project.
-        - **Contacts:** one shared directory of architects, engineers, city reviewers and subs, linked to their projects.
-        - **Meetings and notes:** agendas and minutes whose action items become tasks.
-        - **Roles and permissions:** staff, consultants and owners each see only what they should.
-    - The one link is always `https://promedigital.com/prome-os-build`, in step 0. Before writing, run `curl -sL https://promedigital.com/prome-os-build | grep -c 'id="video"'`. If it prints 1 or more, say the page has a one-minute video of it in use (for example `There's a one-minute video of it here: https://promedigital.com/prome-os-build#video`). If it prints 0, link the page without mentioning a video.
-    - Next step: a 30-minute walkthrough using one of their own projects.
+    - Open with the one thing you saw (the project list, the coordinator job post, the "call us for a status update" page), then say in one sentence what Prome OS Build is: project software for entitlement, land development and construction firms that puts city comments, email, calendar, messages and client and vendor portals in one system.
+    - Name **two or three** of these features, picking the ones that match what you saw. Use only these; never invent a feature:
+        - **City comments:** drop in the city's comment letter and Athena, the built-in assistant, pulls out every comment, gives each one an owner and an answer, and saves the response as one PDF.
+        - **Client portal:** a private link for one project showing what is approved, what is in review and what comes next, so owners stop calling for status.
+        - **Vendor portal:** vendors upload submittals and invoices, send RFIs and ask questions in one place, with every exchange kept on one timeline.
+        - **RFIs:** each question and answer sits on the project with a name beside it, instead of in a spreadsheet or a text thread.
+        - **Contract builder:** describe the job and get their own fee agreement back with phases, fees and deposit filled in, ready to email or send for signature.
+        - **Billing:** deposits and phase invoices follow the fee agreement, so no phase goes unbilled.
+        - **Email:** connects to their existing Google Workspace inbox, with threads linked to the project.
+        - **Import:** active projects, contacts, open tasks and contract templates are brought over during setup, so the team starts on real work on day one.
+    - The one link is always `https://promedigital.com/prome-os-build`, in step 0. Say the page opens with a short demo video of it in use.
+    - Pricing, only as the page states it: $99 per user a month plus a one-time setup, no user limit, never priced on construction volume. Offer the 7-day trial, no card needed. Do not call it "free" (rule above), and never quote a setup price.
+    - Next step: a 30-minute walkthrough using one of their own projects, or starting the 7-day trial from the page.
     - Follow-up 1 names one feature you didn't mention in step 0. Follow-up 2 is the usual polite close-the-loop, no link.
-    - Price: say it is a fixed price scoped to their firm. Never quote a number.
+    - Prefer South Florida firms for Build (the page is written for them), then the rest of Florida.
+
 8. **Submit** each prospect:
    ```
    curl -s -X POST "$OUTREACH_INGEST_URL" -H 'content-type: application/json' -d @prospect.json
