@@ -4,6 +4,8 @@ import postgres from "npm:postgres@3.4.5";
 // The project's service-role key is never used, so a bug here cannot touch the website's data.
 export const sql = postgres(Deno.env.get("OUTREACH_DB_URL")!, {
   max: 2, prepare: false, idle_timeout: 20, connection: { search_path: "outreach,extensions" },
+  // Fail a stuck connection attempt in 5s (default 30s) so the caller can retry instead of hanging the page.
+  connect_timeout: 5,
 });
 
 /** Constant-time bearer check against a named secret. */
@@ -55,3 +57,12 @@ export const FREE_MAIL = new Set([
   "gmail.com", "yahoo.com", "outlook.com", "hotmail.com", "aol.com", "icloud.com", "live.com", "msn.com",
   "comcast.net", "att.net", "sbcglobal.net", "verizon.net", "me.com", "protonmail.com", "ymail.com",
 ]);
+
+/** Run a read once more if the database connection itself failed (not for writes: those must not repeat). */
+export async function retryOnConnect<T>(fn: () => Promise<T>): Promise<T> {
+  try { return await fn(); } catch (e) {
+    const code = (e as { code?: string })?.code ?? "";
+    if (!/CONNECT_TIMEOUT|CONNECTION_CLOSED|CONNECTION_ENDED|CONNECTION_DESTROYED|ECONNRESET/.test(code)) throw e;
+    return await fn();
+  }
+}

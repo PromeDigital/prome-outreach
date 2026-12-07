@@ -5,7 +5,7 @@
 // Risky actions (turning sending ON, leaving dry run, raising a limit, sending an email now) need a sign-in
 // under 10 minutes old.
 import { type Claimed, deliver } from "../_shared/send.ts";
-import { audit, authorized, json, sql } from "../_shared/util.ts";
+import { audit, authorized, json, retryOnConnect, sql } from "../_shared/util.ts";
 
 const FRESH_SECONDS = 600;
 const STAGES = ["replied", "positive", "meeting", "proposal", "won", "lost"];
@@ -53,7 +53,7 @@ Deno.serve(async (req) => {
   const op = url.searchParams.get("op") ?? "";
 
   try {
-    if (req.method === "GET") return withCors(json(await read(op, url)));
+    if (req.method === "GET") return withCors(json(await retryOnConnect(() => read(op, url))));
     // deno-lint-ignore no-explicit-any
     const b: any = await req.json();
     return withCors(json(await write(op, b, fresh)));
