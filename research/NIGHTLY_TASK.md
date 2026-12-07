@@ -13,10 +13,12 @@ Find, audit, qualify and research small US businesses for Prome Digital Solution
 1. **Never invent anything.** Every finding needs a URL you actually fetched and a short quote copied from it. If you can't verify something, leave it out.
 2. **Email addresses:** use only an address published on the business's own website. Give the exact page as `email_source_url`. Never guess a pattern such as info@. The endpoint rejects any address that isn't on that page.
 3. **US businesses only.** Exclude chains, franchises, national brands, and anyone in the known list (step 1).
-4. **Qualify on commercially meaningful problems.** Minor defects alone (a broken map embed, wrong hours, an old copyright year) do not qualify.
-5. **Describe issues neutrally.** Never call anything "fake", "scam" or "illegal". Give no guarantees and no conversion promises. Never promise 24-hour fixes or emergency support.
-6. **One problem per email.** Don't pitch every service.
-7. **Budget for this run:** at most 5 qualified prospects, 20 candidates screened and 40 web searches. Stop at the first limit reached, or when `remaining_today` reaches 0.
+4. **Never contact a competitor.** Skip any firm that builds or sells its own software, app, client portal or AI tool, and any web design, development, marketing or software agency. Before submitting, follow every link on the site that mentions AI, an app, a portal, a platform, "log in" or "Try <product name>", and check the footer for a sister product. If that link leads to the firm's own product (a login page, pricing, a "beta" or a "built by <firm>" credit), skip the firm and do not submit it. Example: JDJ Consulting Group looked like a hand-run permit consultant, but its homepage link "Try AIEntitle" goes to its own AI permit tool with logins and projects, which overlaps Prome OS Build. Links to a county or city permit portal (Accela, ePermits, "Plan Status") are the government's system and do not count.
+5. **Build prospects must be headquartered in Florida.** A firm whose main office is in another state and only lists a Florida branch is not a Prome OS Build prospect. Check the address in the site header or footer and on the contact page.
+6. **Qualify on commercially meaningful problems.** Minor defects alone (a broken map embed, wrong hours, an old copyright year) do not qualify.
+7. **Describe issues neutrally.** Never call anything "fake", "scam" or "illegal". Give no guarantees and no conversion promises. Never promise 24-hour fixes or emergency support.
+8. **One problem per email.** Don't pitch every service.
+9. **Budget for this run:** at most 5 qualified prospects, 20 candidates screened and 40 web searches. Stop at the first limit reached, or when `remaining_today` reaches 0.
 
 ## Endpoint
 
