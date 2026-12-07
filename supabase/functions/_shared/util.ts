@@ -34,7 +34,7 @@ export function withFooter(body: string): string {
   return `${body.trim()}
 
 Christina Matthews
-Prome Digital Solutions | promedigital.com
+Prome Digital Solutions | https://promedigital.com
 ${address}
 
 This is a commercial message from Prome Digital Solutions. Reply "unsubscribe" and I won't contact you again.`;
