@@ -55,6 +55,7 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
     - Effort estimate.
 7. **Draft** step 0, and follow-ups at steps 1 and 2:
     - Plain text, 90 to 130 words, written as Christina in first person.
+    - Greeting: start every email (all three steps) with `Hi <first name>,` on its own line, using the contact's first name only. If no contact name is published, use `Hi there,`. Never "Hello", "Dear" or "Hey".
     - Name the one specific problem, with what you saw and where, plus why it costs them (missed calls, lost applicants, staff time).
     - Offer one concrete next step, such as a 15-minute call or a short written fix list.
     - Positioning: professional engineering, reliability, testing, security and ongoing support. Not "AI-built".
