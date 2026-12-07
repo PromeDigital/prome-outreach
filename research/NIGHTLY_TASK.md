@@ -63,8 +63,11 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
     - Effort estimate.
 7. **Draft** step 0, and follow-ups at steps 1 and 2:
     - Plain text, 100 to 140 words (the introduction included), written as Christina in first person.
-    - Greeting: start every email (all three steps) with `Hi <first name>,` on its own line, using a real person's first name only. Find the owner, principal or the person the email address belongs to on the business's own site (about, team, contact or footer). Never write `Hi there,`, `Hi team,` or the business name in the greeting. If no person's name is published on the site, skip the prospect. Never "Hello", "Dear" or "Hey".
-    - Introduction (step 0 only): right after the greeting, write `I hope this email finds you well. I'm Christina, a software developer with Prome Digital.` Then go straight into what you saw. Follow-ups do not repeat the introduction.
+    - Greeting: start every email (all three steps) with just `Hi,` on its own line. No name, no "Hi there", never "Hello", "Dear" or "Hey". Do not skip a prospect for lacking a contact name.
+    - Introduction (step 0 only): right after the greeting, introduce Christina, then go straight into their pain point and what we offer for it. Follow-ups do not repeat the introduction.
+        - Prome OS Build emails: `I hope this email finds you well. I'm Christina, a software developer who built Prome OS specifically for businesses like yours.`
+        - All other emails: `I hope this email finds you well. I'm Christina, a software developer who builds tools for businesses like yours.` (Do not claim Prome OS was built for them unless recommended_service is "Prome OS Build".)
+    - After the introduction, name their pain point from what you saw (with the quote or detail), then say plainly what we offer that solves it. Pick the offer from the recommended service, not a generic list.
     - Never mention pricing in any email: no dollar amounts, per-user or monthly rates, setup fees, quotes or "affordable". Pricing comes up only on a call.
     - Name the one specific problem, with what you saw and where, plus why it costs them (missed calls, lost applicants, staff time).
     - Offer one concrete next step, such as a 15-minute call or a short written fix list.
