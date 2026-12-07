@@ -2,7 +2,9 @@
 //  1. PromeOS (promedig.promedigital.com): the signed-in user's Supabase session token. Only OWNER_EMAIL passes.
 //     Freshness = time since the last real sign-in (JWT `amr` timestamp, which survives token refreshes).
 //  2. The standalone Cloudflare dashboard proxy: Bearer DASHBOARD_TOKEN + X-Auth-Age (optional fallback).
-// Risky actions (turning sending ON, leaving dry run, raising a limit) need a sign-in under 10 minutes old.
+// Risky actions (turning sending ON, leaving dry run, raising a limit, sending an email now) need a sign-in
+// under 10 minutes old.
+import { type Claimed, deliver } from "../_shared/send.ts";
 import { audit, authorized, json, sql } from "../_shared/util.ts";
 
 const FRESH_SECONDS = 600;
@@ -10,6 +12,7 @@ const STAGES = ["replied", "positive", "meeting", "proposal", "won", "lost"];
 const REASONS = ["wrong_fit", "weak_evidence", "factual_error", "bad_email", "duplicate", "other"];
 const TAGS = ["positive", "not_now", "opt_out", "auto_reply"];
 const LIMIT_FIELDS = ["daily_new_limit", "daily_followup_limit", "research_target"] as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OWNER = (Deno.env.get("OWNER_EMAIL") ?? "").toLowerCase();
 const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://promedig.promedigital.com").split(",").map((s) => s.trim());
 
@@ -172,6 +175,21 @@ async function write(op: string, b: any, fresh: boolean) {
                  where prospect_id = ${b.prospect_id} and status = 'approved'`;
       await sql`update prospects set stage = 'new' where id = ${b.prospect_id} and stage = 'approved'`;
       return { ok: true };
+    case "send_now": {
+      // Skip the wait for ONE approved, scheduled email. Eligibility is decided in Postgres by
+      // claim_message_now(): approved + hash still matches + sending on + not suppressed + under today's cap
+      // (+ follow-up thread rules). Only the timing rules are skipped. Then the scheduled sender's own send
+      // path delivers it, so dry run, the footer, failure handling and mark_sent behave identically.
+      needFresh();
+      const id = String(b.message_id ?? "");
+      if (!UUID.test(id)) throw new Error("bad message id");
+      await audit("owner", "send_now", { message_id: id });
+      const [m] = await sql`select * from claim_message_now(${id})`;
+      if (!m) throw new Error("nothing was claimed, so nothing was sent");
+      const r = await deliver(m as Claimed);
+      if (!r.ok) throw new Error(`send failed: ${r.error}`);
+      return { ok: true, sent: { message_id: r.message_id, to: r.to, step: r.step, dry_run: r.dry_run } };
+    }
     case "tag":
       if (!TAGS.includes(b.tag)) throw new Error("bad tag");
       await sql`select tag_reply(${b.event_id}, ${b.tag})`;
