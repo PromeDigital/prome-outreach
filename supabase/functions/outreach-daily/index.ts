@@ -32,8 +32,13 @@ async function morning() {
   const [c] = await sql`select (select count(*) from prospects where stage = 'new')::int as ready,
                                (select count(*) from inbound_events where kind = 'reply' and tag is null)::int as replies,
                                (select sending_enabled from settings) as on, (select dry_run from settings) as dry`;
+  // The research routine runs weekdays only (2:07 AM owner time), so Sat/Sun mornings expect no run.
+  const [{ dow }] = await sql`select extract(isodow from now() at time zone owner_tz)::int as dow from settings`;
+  const weekend = dow >= 6;
   const research = !r
-    ? "⚠ No research run last night. Check the scheduled task (usage limit, GitHub connection, or a skipped run)."
+    ? weekend
+      ? "No research is scheduled on weekends. Next run: Monday 2:07 AM."
+      : "⚠ No research run last night. Check the scheduled task (usage limit, GitHub connection, or a skipped run)."
     : r.status !== "finished"
     ? `⚠ Research run ${r.status}. Started ${r.started_at.toISOString()}.`
     : `Research: ${r.qualified} qualified from ${r.candidates_screened} screened.`;

@@ -1,11 +1,12 @@
 // Runs every 15 min (pg_cron). Sends approved emails whose prospect-local window is open.
 // Every safety rule (stop switch, caps, windows, suppression, hash match) is enforced in
 // claim_next_send() inside Postgres. This function never decides eligibility itself.
-import { findSent, GraphError, replyTo, sendMail } from "../_shared/graph.ts";
-import { audit, authorized, json, sql, tripStop, withFooter } from "../_shared/util.ts";
+import { findSent } from "../_shared/graph.ts";
+import { type Claimed, deliver, stripRe } from "../_shared/send.ts";
+import { authorized, json, sql, tripStop } from "../_shared/util.ts";
 
-const MAX_PER_RUN = 3;
-const stripRe = (s: string) => s.replace(/^(re:\s*)+/i, "");
+// One send per 15-min run: spaces emails out instead of back-to-back bursts (deliverability).
+const MAX_PER_RUN = 1;
 
 Deno.serve(async (req) => {
   if (!authorized(req, "CRON_SECRET")) return json({ error: "unauthorized" }, 401);
@@ -17,38 +18,9 @@ Deno.serve(async (req) => {
     const [m] = await sql`select * from claim_next_send()`;
     if (!m) break;
 
-    const to: string = m.dry_run ? m.dry_run_address : m.to_email;
-    const subject: string = m.dry_run ? `[DRY RUN for ${m.to_email}] ${m.subject}` : m.subject;
-    let text: string;
-    try {
-      text = withFooter(m.body);
-    } catch (e) {
-      await sql`select mark_send_failed(${m.message_id}, ${String(e)})`;
-      return json({ error: String(e) }, 500);
-    }
-
-    const startedIso = new Date(Date.now() - 60_000).toISOString();
-    try {
-      if (m.step > 0 && m.reply_to_graph_id) await replyTo(m.reply_to_graph_id, to, text);
-      else await sendMail(to, subject, text, m.send_id);
-    } catch (e) {
-      if (e instanceof GraphError) {
-        // Microsoft answered with an error: nothing was sent. Fail it and trip the stop.
-        await sql`select mark_send_failed(${m.message_id}, ${e.message})`;
-        return json({ error: e.message }, 502);
-      }
-      // Network failure: outcome unknown. Leave as 'sending'; reconcileStuck() checks Sent Items.
-      await audit("system", "send_outcome_unknown", { message_id: m.message_id, error: String(e) });
-      await tripStop("send outcome unknown; check Sent Items");
-      return json({ error: "outcome unknown" }, 502);
-    }
-
-    // sendMail returns 202 with no id: find the sent copy to store thread ids for follow-ups/replies.
-    await new Promise((r) => setTimeout(r, 4000));
-    const sent = await findSent(to, m.step > 0 ? stripRe(m.subject) : subject, startedIso).catch(() => null);
-    await sql`select mark_sent(${m.message_id}, ${to}, ${m.dry_run}, ${sent?.id ?? null},
-                               ${sent?.internetMessageId ?? null}, ${sent?.conversationId ?? null})`;
-    results.push({ message_id: m.message_id, to, step: m.step, dry_run: m.dry_run });
+    const r = await deliver(m as Claimed);
+    if (!r.ok) return json({ error: r.error }, r.status);
+    results.push({ message_id: r.message_id, to: r.to, step: r.step, dry_run: r.dry_run });
   }
 
   await sql`select expire_stale()`;

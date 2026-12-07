@@ -98,11 +98,25 @@ const views = {
   async scheduled() {
     const rows = await api("scheduled");
     if (!rows.length) return raw('<div class="empty">Nothing scheduled.</div>');
-    return h`<div class="card">${rows.map((m) => h`<div class="row"><div><b>${m.business_name}</b>
-        <div class="muted small">${m.step ? `Follow-up ${m.step}` : m.subject}</div>
-        <div class="muted small">${m.status === "sending" ? "Sending now" : `Next window ${when(m.next_slot)} (${localWhen(m.next_slot, m.timezone)} local)`}${m.not_before ? ` · not before ${m.not_before}` : ""}</div></div>
-        ${m.step === 0 && m.status === "approved" ? h`<span><button class="btn" data-day="${m.prospect_id}">Day</button>
-          <button class="btn" data-unschedule="${m.prospect_id}">Undo</button></span>` : ""}</div>`)}</div>
+    // One row per business: the first email's window, with its follow-ups folded into a single line.
+    const groups = [];
+    for (const m of rows) {
+      let g = groups.find((x) => x.id === m.prospect_id);
+      if (!g) groups.push(g = { id: m.prospect_id, name: m.business_name, first: null, fups: [] });
+      if (m.step === 0) g.first = m; else g.fups.push(m);
+    }
+    const fupLine = (n) => n ? `+${n} follow-up${n > 1 ? "s" : ""}, only if no reply` : "";
+    return h`<div class="card">${groups.map((g) => {
+      const f = g.first;
+      const sub = f
+        ? (f.status === "sending" ? "Sending now" : `${when(f.next_slot)} · ${localWhen(f.next_slot, f.timezone)} local`)
+        : `Follow-up ${g.fups.map((m) => m.step).join(", ")} · 4+ business days after the last email`;
+      return h`<div class="row"><div><b>${g.name}</b>
+        <div class="muted small">${sub}${f?.not_before ? ` · not before ${f.not_before}` : ""}</div>
+        ${f && g.fups.length ? h`<div class="muted small">${fupLine(g.fups.length)}</div>` : ""}</div>
+        ${f && f.status === "approved" ? h`<span><button class="btn" data-day="${g.id}">Day</button>
+          <button class="btn" data-unschedule="${g.id}">Undo</button></span>` : ""}</div>`;
+    })}</div>
       <p class="muted small">Follow-ups go out 4+ business days after the previous email, only if there's no reply.</p>`;
   },
 

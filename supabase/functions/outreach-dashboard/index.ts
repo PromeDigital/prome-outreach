@@ -2,14 +2,17 @@
 //  1. PromeOS (promedig.promedigital.com): the signed-in user's Supabase session token. Only OWNER_EMAIL passes.
 //     Freshness = time since the last real sign-in (JWT `amr` timestamp, which survives token refreshes).
 //  2. The standalone Cloudflare dashboard proxy: Bearer DASHBOARD_TOKEN + X-Auth-Age (optional fallback).
-// Risky actions (turning sending ON, leaving dry run, raising a limit) need a sign-in under 10 minutes old.
-import { audit, authorized, json, sql } from "../_shared/util.ts";
+// Risky actions (turning sending ON, leaving dry run, raising a limit, sending an email now) need a sign-in
+// under 10 minutes old.
+import { type Claimed, deliver } from "../_shared/send.ts";
+import { audit, authorized, json, retryOnConnect, sql } from "../_shared/util.ts";
 
 const FRESH_SECONDS = 600;
 const STAGES = ["replied", "positive", "meeting", "proposal", "won", "lost"];
 const REASONS = ["wrong_fit", "weak_evidence", "factual_error", "bad_email", "duplicate", "other"];
 const TAGS = ["positive", "not_now", "opt_out", "auto_reply"];
 const LIMIT_FIELDS = ["daily_new_limit", "daily_followup_limit", "research_target"] as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const OWNER = (Deno.env.get("OWNER_EMAIL") ?? "").toLowerCase();
 const ORIGINS = (Deno.env.get("ALLOWED_ORIGINS") ?? "https://promedig.promedigital.com").split(",").map((s) => s.trim());
 
@@ -50,7 +53,7 @@ Deno.serve(async (req) => {
   const op = url.searchParams.get("op") ?? "";
 
   try {
-    if (req.method === "GET") return withCors(json(await read(op, url)));
+    if (req.method === "GET") return withCors(json(await retryOnConnect(() => read(op, url))));
     // deno-lint-ignore no-explicit-any
     const b: any = await req.json();
     return withCors(json(await write(op, b, fresh)));
@@ -99,10 +102,22 @@ async function read(op: string, url: URL) {
       return { cards: rows, backlog, shown: rows.length };
     }
     case "scheduled":
-      return await sql`select m.id, m.step, m.subject, m.status, m.not_before, m.approved_at, p.id as prospect_id,
-                              p.business_name, p.industry, p.timezone, next_send_slot(p.industry, p.timezone) as next_slot
+      // Approved/sending emails, plus draft follow-ups of already-contacted prospects (they still need approval).
+      return await sql`select m.id, m.step, m.subject, m.body, m.status, m.not_before, m.approved_at, p.id as prospect_id,
+                              p.business_name, p.contact_name, p.email, p.city, p.state, p.industry, p.timezone,
+                              next_send_slot(p.industry, p.timezone) as next_slot
                          from messages m join prospects p on p.id = m.prospect_id
-                        where m.status in ('approved','sending') order by m.step, m.approved_at`;
+                        where m.status in ('approved','sending')
+                           or (m.status = 'draft' and m.step > 0 and p.stage = 'contacted')
+                        order by m.step, m.approved_at`;
+    case "research":
+      return await sql`select id, started_at, finished_at, status, candidates_screened, qualified, searches, pages_fetched,
+                              model, notes from research_runs order by started_at desc limit 30`;
+    case "sent":
+      return await sql`select m.id, m.step, m.subject, m.body, m.sent_at, p.id as prospect_id, p.business_name,
+                              p.contact_name, p.email, p.city, p.state, p.industry, p.stage
+                         from messages m join prospects p on p.id = m.prospect_id
+                        where m.status = 'sent' order by m.sent_at desc limit 100`;
     case "replies":
       return await sql`select e.id, e.kind, e.from_address, e.subject, e.received_at, e.tag, e.graph_message_id,
                               p.id as prospect_id, p.business_name, p.stage, p.proposal_value, p.won_setup, p.won_mrr
@@ -160,6 +175,21 @@ async function write(op: string, b: any, fresh: boolean) {
                  where prospect_id = ${b.prospect_id} and status = 'approved'`;
       await sql`update prospects set stage = 'new' where id = ${b.prospect_id} and stage = 'approved'`;
       return { ok: true };
+    case "send_now": {
+      // Skip the wait for ONE approved, scheduled email. Eligibility is decided in Postgres by
+      // claim_message_now(): approved + hash still matches + sending on + not suppressed + under today's cap
+      // (+ follow-up thread rules). Only the timing rules are skipped. Then the scheduled sender's own send
+      // path delivers it, so dry run, the footer, failure handling and mark_sent behave identically.
+      needFresh();
+      const id = String(b.message_id ?? "");
+      if (!UUID.test(id)) throw new Error("bad message id");
+      await audit("owner", "send_now", { message_id: id });
+      const [m] = await sql`select * from claim_message_now(${id})`;
+      if (!m) throw new Error("nothing was claimed, so nothing was sent");
+      const r = await deliver(m as Claimed);
+      if (!r.ok) throw new Error(`send failed: ${r.error}`);
+      return { ok: true, sent: { message_id: r.message_id, to: r.to, step: r.step, dry_run: r.dry_run } };
+    }
     case "tag":
       if (!TAGS.includes(b.tag)) throw new Error("bad tag");
       await sql`select tag_reply(${b.event_id}, ${b.tag})`;
