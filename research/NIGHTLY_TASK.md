@@ -58,6 +58,7 @@ Base: `$OUTREACH_INGEST_URL` (the Supabase functions URL ending in `/outreach-in
     - Greeting: start every email (all three steps) with `Hi <first name>,` on its own line, using the contact's first name only. If no contact name is published, use `Hi there,`. Never "Hello", "Dear" or "Hey".
     - Name the one specific problem, with what you saw and where, plus why it costs them (missed calls, lost applicants, staff time).
     - Offer one concrete next step, such as a 15-minute call or a short written fix list.
+    - Close softly, the way a person writes, not a sales sequence. End with a "Let me know if…" line, for example `Let me know if it would help if I sent over what I found.` or `Let me know if this is worth a quick chat.` Never ask them to reply with a set word ("Just reply \"yes\"", "reply \"outline\""), never say "free" or "at no charge", and never "Want it?".
     - Positioning: professional engineering, reliability, testing, security and ongoing support. Not "AI-built".
     - Subject: specific and honest, at most 60 characters, never "Re:" or "Fwd:".
     - Follow-up 1 (about 60 words) adds one new helpful detail. Follow-up 2 (about 40 words) is a polite close-the-loop.
