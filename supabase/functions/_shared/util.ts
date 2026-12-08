@@ -79,23 +79,25 @@ export const FREE_MAIL = new Set([
   "comcast.net", "att.net", "sbcglobal.net", "verizon.net", "me.com", "protonmail.com", "ymail.com",
 ]);
 
+const CONN_ERR = /CONNECT_TIMEOUT|CONNECTION_CLOSED|CONNECTION_ENDED|CONNECTION_DESTROYED|ECONNRESET/;
+
 /**
- * Run a read with a 4s limit (normal reads finish well under that). If it times out or the
- * connection failed, replace the client and run it once more. Never used for writes: those must not repeat.
+ * Run a read; if it has not answered in 1.5s (normal reads take 0.2-0.5s), or its connection
+ * failed, start a second attempt on a fresh client and take whichever answers first.
+ * A first query after an idle spell sometimes gets no answer at all; the second answers in ~0.25s.
+ * Never used for writes: those must not repeat.
  */
-export async function retryOnConnect<T>(fn: () => Promise<T>): Promise<T> {
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const limit = new Promise<never>((_, rej) => {
-    timer = setTimeout(() => rej(Object.assign(new Error("read timed out"), { code: "READ_TIMEOUT" })), 4_000);
+export function retryOnConnect<T>(fn: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    let done = false, hedged = false;
+    const finish = (f: () => void) => { if (!done) { done = true; clearTimeout(timer); f(); } };
+    const hedge = () => { if (hedged || done) return; hedged = true; resetSql(); attempt(); };
+    const attempt = () => fn().then((v) => finish(() => resolve(v)), (e) => {
+      const code = (e as { code?: string })?.code ?? "";
+      if (!hedged && CONN_ERR.test(code)) hedge();
+      else finish(() => reject(e));
+    });
+    const timer = setTimeout(hedge, 1_500);
+    attempt();
   });
-  try {
-    return await Promise.race([fn(), limit]);
-  } catch (e) {
-    const code = (e as { code?: string })?.code ?? "";
-    if (!/READ_TIMEOUT|CONNECT_TIMEOUT|CONNECTION_CLOSED|CONNECTION_ENDED|CONNECTION_DESTROYED|ECONNRESET/.test(code)) throw e;
-    resetSql();
-    return await fn();
-  } finally {
-    clearTimeout(timer);
-  }
 }
