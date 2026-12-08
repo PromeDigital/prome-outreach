@@ -81,9 +81,10 @@ Test-ServicePrincipalAuthorization -Identity $appId -Resource christina@promedig
 ```bash
 npx supabase login
 npx supabase link --project-ref chdgrgnkiselfzffrkcx
-for f in outreach-send-due outreach-poll-inbox outreach-ingest outreach-dashboard outreach-daily outreach-click; do
-  npx supabase functions deploy $f --no-verify-jwt   # each function checks its own token
+for f in outreach-send-due outreach-poll-inbox outreach-ingest outreach-daily outreach-click; do
+  npx supabase functions deploy $f --no-verify-jwt   # cron/public: each function checks its own token
 done
+npx supabase functions deploy outreach-dashboard     # keeps the gateway JWT check (verify_jwt = true, as live)
 ```
 
 Then, in the SQL editor:
