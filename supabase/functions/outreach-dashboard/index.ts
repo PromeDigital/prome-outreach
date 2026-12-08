@@ -5,7 +5,7 @@
 // Risky actions (turning sending ON, leaving dry run, raising a limit, sending an email now) need a sign-in
 // under 10 minutes old.
 import { type Claimed, deliver } from "../_shared/send.ts";
-import { audit, authorized, json, retryOnConnect, sql } from "../_shared/util.ts";
+import { audit, authorized, freshSql, json, retryOnConnect, sql } from "../_shared/util.ts";
 
 const FRESH_SECONDS = 600;
 const STAGES = ["replied", "positive", "meeting", "proposal", "won", "lost"];
@@ -51,6 +51,7 @@ Deno.serve(async (req) => {
   const fresh = age <= FRESH_SECONDS;
   const url = new URL(req.url);
   const op = url.searchParams.get("op") ?? "";
+  freshSql();
 
   try {
     if (req.method === "GET") return withCors(json(await retryOnConnect(() => read(op, url))));
@@ -88,7 +89,10 @@ async function read(op: string, url: URL) {
       const [{ slots, backlog }] = await sql`select greatest(daily_new_limit - sent_today(true)
           - (select count(*) from messages where status = 'approved' and step = 0)::int, 0) + 2 as slots,
           (select count(*) from prospects where stage = 'new')::int as backlog from settings`;
-      const limit = url.searchParams.get("all") === "1" ? 100 : slots;
+      // Inlined as a checked integer, not a $1 parameter: with prepare:false every parameterized query
+      // first does a describe round trip (Parse/Describe/Flush), and through the transaction pooler that
+      // round trip sometimes never answers. Seen live: the backend sat "active / ClientRead" on this query.
+      const limit = Math.max(0, Math.min(100, Math.trunc(Number(url.searchParams.get("all") === "1" ? 100 : slots)) || 0));
       const rows = await sql`
         select p.id, p.business_name, p.website, p.contact_name, p.email, p.email_source_url, p.industry, p.track,
                p.city, p.state, p.timezone, p.score, p.audit_findings, p.recommended_service, p.est_setup_value,
@@ -98,7 +102,7 @@ async function read(op: string, url: URL) {
                         'status', m.status, 'edited', m.edited, 'not_before', m.not_before) order by m.step)
                   from messages m where m.prospect_id = p.id) as messages
           from prospects p where p.stage = 'new'
-         order by p.score desc, p.created_at limit ${limit}`;
+         order by p.score desc, p.created_at limit ${sql.unsafe(String(limit))}`;
       return { cards: rows, backlog, shown: rows.length };
     }
     case "scheduled":
