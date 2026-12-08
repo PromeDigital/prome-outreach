@@ -2,7 +2,17 @@ import postgres from "npm:postgres@3.4.5";
 
 // Connects as the least-privilege role `outreach_app` (outreach schema only).
 // The project's service-role key is never used, so a bug here cannot touch the website's data.
-const connect = () => postgres(Deno.env.get("OUTREACH_DB_URL")!, {
+// Session mode, not transaction mode. postgres.js sends Parse/Describe/Flush before every
+// parameterized query and only then Bind/Execute/Sync. In transaction mode (port 6543) the pooler
+// can move the client to another backend in that gap, so a query can hang or come back with
+// ANOTHER query's rows (seen live: a blank Review card built from the wrong row). In session mode
+// (port 5432, same host) a connection keeps one backend for its whole life.
+function dbUrl() {
+  const u = new URL(Deno.env.get("OUTREACH_DB_URL")!);
+  if (u.port === "6543") u.port = "5432";
+  return u.toString();
+}
+const connect = () => postgres(dbUrl(), {
   max: 2, prepare: false, idle_timeout: 20, connection: { search_path: "outreach,extensions" },
   // Fail a stuck connection attempt in 5s (default 30s) so the caller can retry instead of hanging the page.
   connect_timeout: 5,
