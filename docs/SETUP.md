@@ -81,7 +81,7 @@ Test-ServicePrincipalAuthorization -Identity $appId -Resource christina@promedig
 ```bash
 npx supabase login
 npx supabase link --project-ref chdgrgnkiselfzffrkcx
-for f in outreach-send-due outreach-poll-inbox outreach-ingest outreach-dashboard outreach-daily; do
+for f in outreach-send-due outreach-poll-inbox outreach-ingest outreach-dashboard outreach-daily outreach-click; do
   npx supabase functions deploy $f --no-verify-jwt   # each function checks its own token
 done
 ```
@@ -156,3 +156,18 @@ This is far above the app's own 5–20/day limits. It only exists in case of a b
 ## Weekly (2 min)
 - Analytics → Claude usage: log the weekly % from claude.ai. Keep research under about 25%.
 - Raise limits only via Settings. Every raise needs a fresh sign-in, and the hard cap is 20.
+
+## Link-click counting (migration 0006, function outreach-click)
+
+Open tracking is deliberately not used (it needs HTML and a pixel, hurts deliverability, and miscounts).
+Instead the one link in the first email, `https://promedigital.com/prome-os-build`, gets `?r=<token>`
+appended at send time. The token is random per message, never the address or name. The page's own
+JavaScript sends it to `outreach-click` (public, `--no-verify-jwt`, CORS only for promedigital.com,
+always 204) and then removes `r` from the address bar. Link scanners don't run JavaScript, so they
+can't fake clicks; clicks within 60 s of the send and repeats within 30 min are ignored.
+
+- Apply `0006_link_clicks.sql` in the SQL editor (not `db push`) BEFORE deploying the functions.
+- Deploy `outreach-click`, `outreach-send-due` and `outreach-dashboard` (both import `_shared/send.ts`).
+- Optional secret `CLICK_ORIGINS` (default `https://promedigital.com,https://www.promedigital.com`).
+- If the column is missing or anything about tagging fails, the email is sent with the plain link.
+
