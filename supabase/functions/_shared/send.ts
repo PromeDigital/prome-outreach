@@ -14,6 +14,35 @@ export type Delivered =
 
 const stripRe = (s: string) => s.replace(/^(re:\s*)+/i, "");
 
+// The Prome OS Build landing page link that step 0 carries. Matched only when nothing else (a path,
+// query or fragment) follows it, so a link that already has a query string is left alone.
+const BUILD_LINK = /https:\/\/(?:www\.)?promedigital\.com\/prome-os-build\/?(?![\w\-\/?#=&%])/g;
+
+/**
+ * Link-click counting: append ?r=<token> to the landing-page link. Plain text stays plain text: same
+ * domain, no redirect, no pixel. The token is random (see 0006_link_clicks.sql), never the address or
+ * name. The page's JavaScript reports it to outreach-click; link scanners don't run JavaScript.
+ */
+export function tagBuildLink(text: string, token: string | null | undefined): { text: string; tagged: boolean } {
+  if (!token || !/^[A-Za-z0-9_-]{12}$/.test(token)) return { text, tagged: false };
+  let tagged = false;
+  const out = text.replace(BUILD_LINK, (link) => { tagged = true; return `${link}?r=${token}`; });
+  return { text: out, tagged };
+}
+
+/** Never block or fail a send over click counting: any error here just sends the link untagged. */
+async function tagForClicks(messageId: string, text: string): Promise<string> {
+  try {
+    const [row] = await sql`select click_token from messages where id = ${messageId}`;
+    const r = tagBuildLink(text, row?.click_token);
+    if (r.tagged) await sql`update messages set click_tracked = true where id = ${messageId}`;
+    return r.text;
+  } catch (e) {
+    console.error("click tag skipped:", e instanceof Error ? e.message : String(e));
+    return text;
+  }
+}
+
 export async function deliver(m: Claimed): Promise<Delivered> {
   const to: string = m.dry_run ? m.dry_run_address : m.to_email;
   const subject: string = m.dry_run ? `[DRY RUN for ${m.to_email}] ${m.subject}` : m.subject;
@@ -24,6 +53,7 @@ export async function deliver(m: Claimed): Promise<Delivered> {
     await sql`select mark_send_failed(${m.message_id}, ${String(e)})`;
     return { ok: false, status: 500, error: String(e) };
   }
+  text = await tagForClicks(m.message_id, text);
 
   const startedIso = new Date(Date.now() - 60_000).toISOString();
   try {

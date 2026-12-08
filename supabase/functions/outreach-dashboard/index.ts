@@ -118,7 +118,8 @@ async function read(op: string, url: URL) {
       return await sql`select id, started_at, finished_at, status, candidates_screened, qualified, searches, pages_fetched,
                               model, notes from research_runs order by started_at desc limit 30`;
     case "sent":
-      return await sql`select m.id, m.step, m.subject, m.body, m.sent_at, p.id as prospect_id, p.business_name,
+      return await sql`select m.id, m.step, m.subject, m.body, m.sent_at, m.dry_run, m.click_tracked, m.clicked_at,
+                              m.last_clicked_at, m.click_count, p.id as prospect_id, p.business_name,
                               p.contact_name, p.email, p.city, p.state, p.industry, p.stage
                          from messages m join prospects p on p.id = m.prospect_id
                         where m.status = 'sent' order by m.sent_at desc limit 100`;
