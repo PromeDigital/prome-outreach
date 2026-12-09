@@ -109,6 +109,7 @@ async function read(op: string, url: URL) {
       // Approved/sending emails, plus draft follow-ups of already-contacted prospects (they still need approval).
       return await sql`select m.id, m.step, m.subject, m.body, m.status, m.not_before, m.approved_at, p.id as prospect_id,
                               p.business_name, p.contact_name, p.email, p.city, p.state, p.industry, p.timezone,
+                              p.website, p.email_source_url, p.audit_findings,
                               next_send_slot(p.industry, p.timezone) as next_slot
                          from messages m join prospects p on p.id = m.prospect_id
                         where m.status in ('approved','sending')
@@ -120,7 +121,8 @@ async function read(op: string, url: URL) {
     case "sent":
       return await sql`select m.id, m.step, m.subject, m.body, m.sent_at, m.dry_run, m.click_tracked, m.clicked_at,
                               m.last_clicked_at, m.click_count, p.id as prospect_id, p.business_name,
-                              p.contact_name, p.email, p.city, p.state, p.industry, p.stage
+                              p.contact_name, p.email, p.city, p.state, p.industry, p.stage,
+                              p.website, p.email_source_url, p.audit_findings
                          from messages m join prospects p on p.id = m.prospect_id
                         where m.status = 'sent' order by m.sent_at desc limit 100`;
     case "replies":
